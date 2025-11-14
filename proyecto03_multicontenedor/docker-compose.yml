@@ -1,0 +1,63 @@
+version: "3.8"
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: proyecto03_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: multicontainer_db
+      POSTGRES_USER: multicontainer_user
+      POSTGRES_PASSWORD: multicontainer_pass
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - app-network
+
+  api:
+    image: danielvanegas47141/proyecto03-api:latest
+    container_name: proyecto03_api
+    restart: unless-stopped
+    depends_on:
+      - db
+    environment:
+      DB_HOST: db
+      DB_NAME: multicontainer_db
+      DB_USER: multicontainer_user
+      DB_PASSWORD: multicontainer_pass
+    ports:
+      - "8000:8000"
+    networks:
+      - app-network
+
+  worker:
+    image: danielvanegas47141/proyecto03-worker:latest
+    container_name: proyecto03_worker
+    restart: unless-stopped
+    depends_on:
+      - db
+    environment:
+      DB_HOST: db
+      DB_NAME: multicontainer_db
+      DB_USER: multicontainer_user
+      DB_PASSWORD: multicontainer_pass
+    networks:
+      - app-network
+
+  frontend:
+    image: danielvanegas47141/proyecto03-frontend:latest
+    container_name: proyecto03_frontend
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "3000:3000"
+    networks:
+      - app-network
+
+volumes:
+  postgres_data:
+
+networks:
+  app-network:
+    driver: bridge
